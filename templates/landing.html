@@ -19,6 +19,7 @@
         <div class="hero-actions">
             <a href="{{ url_for('register') }}" class="btn-primary">Start tracking free</a>
             <a href="{{ url_for('login') }}" class="btn-ghost">Sign in</a>
+            <button type="button" class="btn-ghost" id="how-it-works-open">See how it works</button>
         </div>
     </div>
     <div class="hero-visual">
@@ -89,4 +90,45 @@
     </div>
 </section>
 
+<dialog class="video-modal" id="video-modal" aria-label="How Spendly works">
+    <div class="video-modal-content">
+        <button type="button" class="video-modal-close" id="video-modal-close" aria-label="Close video">&times;</button>
+        <!-- Placeholder video: replace the URL in data-src -->
+        <iframe class="video-modal-frame" id="video-modal-frame"
+                data-src="https://www.youtube.com/embed/aqz-KE-bpKQ"
+                title="How Spendly works"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen></iframe>
+    </div>
+</dialog>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        var modal = document.getElementById("video-modal");
+        var frame = document.getElementById("video-modal-frame");
+
+        document.getElementById("how-it-works-open").addEventListener("click", function () {
+            frame.src = frame.dataset.src;
+            modal.showModal();
+        });
+
+        document.getElementById("video-modal-close").addEventListener("click", function () {
+            modal.close();
+        });
+
+        // A click on the backdrop targets the dialog itself, not its content
+        modal.addEventListener("click", function (event) {
+            if (event.target === modal) modal.close();
+        });
+
+        // Fires for the close button, backdrop click and Escape; unloading stops playback
+        modal.addEventListener("close", function () {
+            frame.removeAttribute("src");
+        });
+    })();
+</script>
 {% endblock %}
