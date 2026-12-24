@@ -47,6 +47,22 @@ def init_db():
         )
 
 
+def create_user(name, email, password):
+    """Insert a user and return the new id, or None if the email is taken."""
+    # Hash before connecting so no lock is held while hashing.
+    password_hash = generate_password_hash(password)
+    try:
+        with closing(get_db()) as conn, conn:
+            return conn.execute(
+                "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+                (name, email, password_hash),
+            ).lastrowid
+    except sqlite3.IntegrityError as exc:
+        if "UNIQUE constraint failed: users.email" in str(exc):
+            return None
+        raise
+
+
 def seed_db():
     """Insert demo data if there are no users yet."""
     # Days stop at 27 so they are valid in every month.
