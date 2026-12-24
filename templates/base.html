@@ -20,6 +20,8 @@
             </a>
             <div class="nav-links">
                 {% if g.user %}
+                <a href="{{ url_for('profile') }}" class="nav-user" title="{{ g.user.name }}"
+                   {% if request.endpoint == "profile" %}aria-current="page"{% endif %}>{{ g.user.name }}</a>
                 <form method="POST" action="{{ url_for('logout') }}" data-single-submit>
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="nav-cta nav-logout">Sign out</button>

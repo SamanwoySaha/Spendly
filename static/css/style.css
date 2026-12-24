@@ -19,6 +19,14 @@
     --border: #e4e1da;
     --border-soft: #eeebe4;
 
+    --category-food: #ef9f27;
+    --category-transport: #378add;
+    --category-bills: #7f77dd;
+    --category-health: #1d9e8f;
+    --category-entertainment: #d4619a;
+    --category-shopping: var(--accent);
+    --category-other: var(--ink-faint);
+
     --font-display: 'DM Serif Display', Georgia, serif;
     --font-body: 'DM Sans', system-ui, sans-serif;
 
@@ -117,6 +125,28 @@ a { color: inherit; text-decoration: none; }
     border: none;
     font: inherit;
     cursor: pointer;
+    white-space: nowrap;
+}
+
+/* A long name is cut short; the brand and the button keep their size. */
+.nav-brand,
+.nav-links form { flex-shrink: 0; }
+
+.nav-links { min-width: 0; }
+
+.nav-links .nav-user {
+    min-width: 0;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nav-links .nav-user[aria-current="page"] { color: var(--ink); }
+
+.nav-links .nav-user:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
 }
 
 /* ------------------------------------------------------------------ */
@@ -478,5 +508,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 @media (max-width: 600px) {
-    .nav-links a:not(.nav-cta) { display: none; }
+    .nav-links a:not(.nav-cta):not(.nav-user) { display: none; }
+    .navbar { padding: 0 1rem; }
+    .nav-inner, .nav-links { gap: 0.75rem; }
 }
