@@ -5,6 +5,7 @@ import re
 import secrets
 import threading
 import time
+from datetime import date
 from functools import wraps
 
 from flask import (
@@ -256,6 +257,53 @@ def logout():
     return redirect(url_for("landing"))
 
 
+@app.route("/profile")
+@login_required
+def profile():
+    # Sample data for the page design. Step 5 replaces it with real queries.
+    user = {
+        "name": "Demo User",
+        "email": "demo@spendly.com",
+        "initials": "DU",
+        "member_since": date(2026, 10, 1),
+    }
+    stats = {
+        "total_spent": 6839.0,
+        "transaction_count": 8,
+        "top_category": "Shopping",
+    }
+    transactions = [
+        {"date": date(2026, 11, day), "description": description,
+         "category": category, "amount": amount}
+        for day, description, category, amount in [
+            (27, "Dinner with friends", "Food", 780.0),
+            (23, "Gift wrapping", "Other", 300.0),
+            (19, "Running shoes", "Shopping", 2200.0),
+            (15, "Movie tickets", "Entertainment", 499.0),
+            (11, "Pharmacy", "Health", 640.0),
+            (8, "Electricity bill", "Bills", 1850.0),
+            (5, "Metro card recharge", "Transport", 120.0),
+            (2, "Groceries", "Food", 450.0),
+        ]
+    ]
+    categories = [
+        {"name": "Shopping", "total": 2200.0},
+        {"name": "Bills", "total": 1850.0},
+        {"name": "Food", "total": 1230.0},
+        {"name": "Health", "total": 640.0},
+        {"name": "Entertainment", "total": 499.0},
+        {"name": "Other", "total": 300.0},
+        {"name": "Transport", "total": 120.0},
+    ]
+    return render_template(
+        "profile.html",
+        user=user,
+        stats=stats,
+        transactions=transactions,
+        categories=categories,
+    )
+
+
 @app.route("/terms")
 def terms():
     return render_template("terms.html")
@@ -269,12 +317,6 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/profile")
-@login_required
-def profile():
-    return "Profile page — coming in Step 4"
-
 
 @app.route("/expenses/add")
 def add_expense():
