@@ -3,9 +3,11 @@ from contextlib import closing
 from datetime import date
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 DB_PATH = Path(__file__).resolve().parent.parent / "expense_tracker.db"
+# Checked when an email is unknown, so both failures take similar time.
+DUMMY_PASSWORD_HASH = generate_password_hash("no account uses this")
 
 
 def get_db():
@@ -61,6 +63,29 @@ def create_user(name, email, password):
         if "UNIQUE constraint failed: users.email" in str(exc):
             return None
         raise
+
+
+def authenticate_user(email, password):
+    """Return the user's id if the credentials match, else None."""
+    # Registration allows nothing longer, so do not spend a hash on it.
+    if len(email) > 254 or len(password) > 128:
+        return None
+    with closing(get_db()) as conn:
+        user = conn.execute(
+            "SELECT id, password_hash FROM users WHERE email = ?", (email,)
+        ).fetchone()
+
+    password_hash = user["password_hash"] if user else DUMMY_PASSWORD_HASH
+    matches = check_password_hash(password_hash, password)
+    return user["id"] if user and matches else None
+
+
+def get_user_by_id(user_id):
+    """Return the user's id, name and email, or None if there is no such user."""
+    with closing(get_db()) as conn:
+        return conn.execute(
+            "SELECT id, name, email FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
 
 
 def seed_db():
