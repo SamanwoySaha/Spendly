@@ -14,20 +14,27 @@
 
         <div class="auth-card">
             {% if error %}
-            <div class="auth-error">{{ error }}</div>
+            <div class="auth-error" id="login-error" role="alert">{{ error }}</div>
             {% endif %}
 
-            <form method="POST" action="/login">
+            <form method="POST" action="{{ url_for('login') }}" data-single-submit>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="email">Email address</label>
                     <input type="email" id="email" name="email"
                            class="form-input" placeholder="nitish@example.com"
+                           value="{{ email }}" maxlength="254" autocomplete="email"
+                           {% if "email" in invalid_fields %}aria-invalid="true"{% endif %}
+                           {% if error %}aria-describedby="login-error"{% endif %}
                            required autofocus>
                 </div>
                 <div class="form-group">
                     <label for="password">Password</label>
                     <input type="password" id="password" name="password"
                            class="form-input" placeholder="Your password"
+                           maxlength="128" autocomplete="current-password"
+                           {% if "password" in invalid_fields %}aria-invalid="true"{% endif %}
+                           {% if error %}aria-describedby="login-error"{% endif %}
                            required>
                 </div>
                 <button type="submit" class="btn-submit">Sign in</button>
