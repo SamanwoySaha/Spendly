@@ -1,0 +1,156 @@
+/* ------------------------------------------------------------------ */
+/* Layout                                                              */
+/* ------------------------------------------------------------------ */
+
+/* Values from the Figma design that have no match in style.css. */
+.analytics {
+    --analytics-font: 'Inter', var(--font-body);
+    --analytics-title: #173529;
+    --analytics-text: #555957;
+    --analytics-note: #828883;
+    --analytics-badge-text: #f5fff8;
+
+    min-height: calc(100vh - 60px - 100px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 2rem;
+    background: linear-gradient(to bottom, #f8f8f8, #f2f3f2);
+    font-family: var(--analytics-font);
+    text-align: center;
+}
+
+.analytics-card {
+    position: relative;
+    width: 100%;
+    max-width: 396px;
+    padding: 31px 0 33px;
+    overflow: hidden;
+    background: var(--paper-card);
+    border-radius: 19px;
+    box-shadow: 0 2px 8px #26312c0a, 0 13px 32px #262b281a;
+}
+
+.analytics-wash { position: absolute; }
+.analytics-wash-bottom { left: -63px; bottom: -62px; }
+.analytics-wash-top { right: -63px; top: -63px; }
+
+/* Positioned, so that the content sits above the corner washes. */
+.analytics-status,
+.analytics-message,
+.analytics-teaser {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* ------------------------------------------------------------------ */
+/* Status                                                              */
+/* ------------------------------------------------------------------ */
+
+.analytics-status { gap: 25px; }
+
+.analytics-tile {
+    width: 74px;
+    height: 74px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #1a422e, #0a2f1a);
+    border-radius: var(--radius-md);
+    box-shadow: 0 2px 6px #143a251f, 0 7px 18px 1px #123b253b;
+}
+
+.analytics-badge {
+    width: 106px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(to right, #1a4831, #2b5a43);
+    border-radius: 15px;
+    box-shadow: 0 2px 7px #254a3924;
+    color: var(--analytics-badge-text);
+    font-size: 0.5625rem;
+    font-weight: 500;
+    line-height: 12px;
+    letter-spacing: 1.18px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ */
+/* Message                                                             */
+/* ------------------------------------------------------------------ */
+
+.analytics-message {
+    gap: 11px;
+    padding-top: 15px;
+}
+
+.analytics-title {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.5625rem;
+    line-height: 30px;
+    letter-spacing: -0.2px;
+    color: var(--analytics-title);
+}
+
+.analytics-text {
+    font-size: 0.725rem;
+    line-height: 21px;
+    letter-spacing: 0.05px;
+    color: var(--analytics-text);
+}
+
+/* ------------------------------------------------------------------ */
+/* Teaser                                                              */
+/* ------------------------------------------------------------------ */
+
+.analytics-teaser {
+    gap: 13px;
+    padding-top: 26px;
+}
+
+.analytics-dots {
+    display: flex;
+    gap: 7px;
+}
+
+.analytics-dot { animation: analytics-bounce 1s infinite; }
+.analytics-dot:nth-child(2) { animation-delay: 0.14s; }
+.analytics-dot:nth-child(3) { animation-delay: 0.28s; }
+
+.analytics-note {
+    font-size: 0.5625rem;
+    line-height: 13px;
+    letter-spacing: 0.42px;
+    color: var(--analytics-note);
+}
+
+@keyframes analytics-bounce {
+    0%, 43%, 100% {
+        opacity: 1;
+        transform: translateY(0);
+        animation-timing-function: ease-in-out;
+    }
+    16% {
+        opacity: 0.73;
+        transform: translateY(-3px);
+        animation-timing-function: ease-in-out;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .analytics-dot { animation: none; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Responsive                                                          */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 600px) {
+    .analytics { padding: 1.5rem 1rem; }
+}

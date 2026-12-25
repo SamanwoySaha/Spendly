@@ -407,6 +407,12 @@ def profile():
     ), 400 if date_filter["error"] else 200
 
 
+@app.route("/analytics")
+@login_required
+def analytics():
+    return render_template("analytics.html")
+
+
 @app.route("/terms")
 def terms():
     return render_template("terms.html")
