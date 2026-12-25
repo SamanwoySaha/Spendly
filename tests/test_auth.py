@@ -86,8 +86,9 @@ def test_number_of_password_checks(app, monkeypatch, email, password, checks):
 
 
 def test_get_user_by_id_omits_the_hash(app):
-    user = get_user_by_id(demo_id())
-    assert dict(user) == {"id": demo_id(), "name": "Demo User", "email": EMAIL}
+    user = dict(get_user_by_id(demo_id()))
+    assert user.pop("created_at")
+    assert user == {"id": demo_id(), "name": "Demo User", "email": EMAIL}
     assert get_user_by_id(9999) is None
 
 

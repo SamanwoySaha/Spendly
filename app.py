@@ -23,7 +23,9 @@ from flask import (
 from database.db import (
     authenticate_user,
     create_user,
+    get_category_totals,
     get_db,
+    get_recent_expenses,
     get_user_by_id,
     init_db,
     seed_db,
@@ -100,6 +102,40 @@ def render_login_error(message, status, email, invalid_fields=()):
     return render_template(
         "login.html", error=message, email=email, invalid_fields=invalid_fields
     ), status
+
+
+@app.template_filter("inr")
+def format_inr(amount):
+    """Format an amount in rupees with Indian digit grouping."""
+    # Round first, so 99999.999 is grouped as 100000.00.
+    text = f"{abs(amount):.2f}"
+    sign = "-" if amount < 0 and float(text) else ""
+    rupees, paise = text.split(".")
+    head, tail = rupees[:-3], rupees[-3:]
+    # Group the digits before the last three in twos.
+    head = re.sub(r"(?<=\d)(?=(\d\d)+$)", ",", head)
+    grouped = f"{head},{tail}" if head else tail
+    return f"{sign}₹{grouped}.{paise}"
+
+
+def get_initials(name):
+    """Return the first letters of the first and last words, upper-cased."""
+    words = name.split()
+    return "".join(word[0] for word in words[:1] + words[1:][-1:]).upper()
+
+
+def parse_member_since(created_at):
+    """Return the date part of a stored timestamp, or None if it is empty."""
+    return date.fromisoformat(created_at[:10]) if created_at else None
+
+
+def build_stats(category_totals):
+    """Return the summary stats. The totals must be sorted largest first."""
+    return {
+        "total_spent": sum(row["total"] for row in category_totals),
+        "transaction_count": sum(row["count"] for row in category_totals),
+        "top_category": category_totals[0]["category"] if category_totals else None,
+    }
 
 
 # ------------------------------------------------------------------ #
@@ -260,45 +296,25 @@ def logout():
 @app.route("/profile")
 @login_required
 def profile():
-    # Sample data for the page design. Step 5 replaces it with real queries.
+    user_id = g.user["id"]
+    category_totals = get_category_totals(user_id)
     user = {
-        "name": "Demo User",
-        "email": "demo@spendly.com",
-        "initials": "DU",
-        "member_since": date(2026, 10, 1),
-    }
-    stats = {
-        "total_spent": 6839.0,
-        "transaction_count": 8,
-        "top_category": "Shopping",
+        "name": g.user["name"],
+        "email": g.user["email"],
+        "initials": get_initials(g.user["name"]),
+        "member_since": parse_member_since(g.user["created_at"]),
     }
     transactions = [
-        {"date": date(2026, 11, day), "description": description,
-         "category": category, "amount": amount}
-        for day, description, category, amount in [
-            (27, "Dinner with friends", "Food", 780.0),
-            (23, "Gift wrapping", "Other", 300.0),
-            (19, "Running shoes", "Shopping", 2200.0),
-            (15, "Movie tickets", "Entertainment", 499.0),
-            (11, "Pharmacy", "Health", 640.0),
-            (8, "Electricity bill", "Bills", 1850.0),
-            (5, "Metro card recharge", "Transport", 120.0),
-            (2, "Groceries", "Food", 450.0),
-        ]
+        {**row, "date": date.fromisoformat(row["date"])}
+        for row in get_recent_expenses(user_id)
     ]
     categories = [
-        {"name": "Shopping", "total": 2200.0},
-        {"name": "Bills", "total": 1850.0},
-        {"name": "Food", "total": 1230.0},
-        {"name": "Health", "total": 640.0},
-        {"name": "Entertainment", "total": 499.0},
-        {"name": "Other", "total": 300.0},
-        {"name": "Transport", "total": 120.0},
+        {"name": row["category"], "total": row["total"]} for row in category_totals
     ]
     return render_template(
         "profile.html",
         user=user,
-        stats=stats,
+        stats=build_stats(category_totals),
         transactions=transactions,
         categories=categories,
     )
