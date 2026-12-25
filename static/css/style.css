@@ -164,6 +164,18 @@ a { color: inherit; text-decoration: none; }
 
 .main-content { min-height: calc(100vh - 60px - 100px); }
 
+/* As wide as the profile page's content. */
+.flash-message {
+    width: min(var(--max-width), calc(100% - 4rem));
+    margin: 1.5rem auto 0;
+    padding: 0.75rem 1rem;
+    background: var(--accent-light);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+}
+
 /* ------------------------------------------------------------------ */
 /* Buttons                                                             */
 /* ------------------------------------------------------------------ */
@@ -520,4 +532,5 @@ a { color: inherit; text-decoration: none; }
     .nav-links a:not(.nav-cta):not(.nav-user):not(.nav-link) { display: none; }
     .navbar { padding: 0 1rem; }
     .nav-inner, .nav-links { gap: 0.75rem; }
+    .flash-message { width: calc(100% - 2rem); }
 }

@@ -89,6 +89,16 @@ def get_user_by_id(user_id):
         ).fetchone()
 
 
+def create_expense(user_id, amount, category, expense_date, description):
+    """Insert an expense and return the new id."""
+    with closing(get_db()) as conn, conn:
+        return conn.execute(
+            "INSERT INTO expenses (user_id, amount, category, date, description) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (user_id, amount, category, expense_date, description),
+        ).lastrowid
+
+
 def get_category_totals(user_id, start=None, end=None):
     """Return the user's total and count per category, largest total first.
 
