@@ -81,11 +81,43 @@ def authenticate_user(email, password):
 
 
 def get_user_by_id(user_id):
-    """Return the user's id, name and email, or None if there is no such user."""
+    """Return the user's id, name, email and created_at, or None if missing."""
     with closing(get_db()) as conn:
         return conn.execute(
-            "SELECT id, name, email FROM users WHERE id = ?", (user_id,)
+            "SELECT id, name, email, created_at FROM users WHERE id = ?",
+            (user_id,),
         ).fetchone()
+
+
+def get_category_totals(user_id):
+    """Return the user's total and count per category, largest total first."""
+    with closing(get_db()) as conn:
+        # Round for ranking only, so totals that look equal are ties.
+        return conn.execute(
+            """
+            SELECT category, SUM(amount) AS total, COUNT(*) AS count
+            FROM expenses
+            WHERE user_id = ?
+            GROUP BY category
+            ORDER BY ROUND(SUM(amount), 2) DESC, category
+            """,
+            (user_id,),
+        ).fetchall()
+
+
+def get_recent_expenses(user_id, limit=10):
+    """Return the user's newest expenses, at most `limit` of them."""
+    with closing(get_db()) as conn:
+        return conn.execute(
+            """
+            SELECT date, description, category, amount
+            FROM expenses
+            WHERE user_id = ?
+            ORDER BY date DESC, id DESC
+            LIMIT ?
+            """,
+            (user_id, limit),
+        ).fetchall()
 
 
 def seed_db():
