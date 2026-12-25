@@ -21,9 +21,12 @@ spendly/
 │   ├── css/
 │   │   ├── style.css       # Global styles
 │   │   ├── landing.css     # Landing-page-only styles
-│   │   └── profile.css     # Profile-page-only styles
-│   └── js/
-│       └── main.js         # Vanilla JS only
+│   │   ├── profile.css     # Profile-page-only styles
+│   │   └── analytics.css   # Analytics-page-only styles
+│   ├── js/
+│   │   └── main.js         # Vanilla JS only
+│   └── img/
+│       └── analytics/      # SVGs for the analytics page
 └── requirements.txt
 ```
 
@@ -102,6 +105,7 @@ pytest -s
 | `POST /login` | Implemented — logs in, redirects to `/profile` |
 | `POST /logout` | Implemented — logs out, redirects to `/` |
 | `GET /profile` | Implemented — renders `profile.html` with the user's own details and expenses, limited by optional `start` and `end` dates (requires login) |
+| `GET /analytics` | Implemented — renders the "Coming Soon" page `analytics.html` (requires login) |
 | `GET /expenses/add` | Stub — Step 7 |
 | `GET /expenses/<id>/edit` | Stub — Step 8 |
 | `GET /expenses/<id>/delete` | Stub — Step 9 |
