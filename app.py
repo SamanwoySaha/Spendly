@@ -5,7 +5,7 @@ import re
 import secrets
 import threading
 import time
-from datetime import date
+from datetime import date, timedelta
 from functools import wraps
 
 from flask import (
@@ -135,6 +135,86 @@ def build_stats(category_totals):
         "total_spent": sum(row["total"] for row in category_totals),
         "transaction_count": sum(row["count"] for row in category_totals),
         "top_category": category_totals[0]["category"] if category_totals else None,
+    }
+
+
+def is_iso_date(value):
+    """Return True if the text is a real date in exactly YYYY-MM-DD form."""
+    try:
+        # Python 3.11+ also parses forms such as 20261225, so compare as well.
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
+def validate_date_range(start, end):
+    """Return (fields, message) for the first problem, or ((), None)."""
+    if start and not is_iso_date(start):
+        return ("start",), "Enter a valid From date."
+    if end and not is_iso_date(end):
+        return ("end",), "Enter a valid To date."
+    # YYYY-MM-DD text sorts in date order.
+    if start and end and start > end:
+        return ("start", "end"), "From date must be on or before To date."
+    return (), None
+
+
+def get_date_presets(today):
+    """Return (label, start, end) for each preset, as YYYY-MM-DD or None."""
+    month_start = today.replace(day=1)
+    # Day 1 plus 31 days is always in the next month.
+    next_month_start = (month_start + timedelta(days=31)).replace(day=1)
+    month_end = next_month_start - timedelta(days=1)
+    last_month_end = month_start - timedelta(days=1)
+    last_month_start = last_month_end.replace(day=1)
+    week_start = today - timedelta(days=6)
+    return [
+        ("All time", None, None),
+        ("Last 7 days", week_start.isoformat(), today.isoformat()),
+        ("This month", month_start.isoformat(), month_end.isoformat()),
+        ("Last month", last_month_start.isoformat(), last_month_end.isoformat()),
+    ]
+
+
+def describe_date_range(start, end):
+    """Return the range in words. Each bound is YYYY-MM-DD or None."""
+    first, last = (
+        date.fromisoformat(bound).strftime("%d %b %Y") if bound else None
+        for bound in (start, end)
+    )
+    if first and last:
+        return f"Showing {first} to {last}"
+    if first:
+        return f"Showing from {first}"
+    if last:
+        return f"Showing up to {last}"
+    return "Showing all time"
+
+
+def build_date_filter(start, end, today):
+    """Return the filter's state. After an error, all time is applied."""
+    invalid_fields, error = validate_date_range(start, end)
+    applied_start = None if error else start or None
+    applied_end = None if error else end or None
+    return {
+        "start": start,
+        "end": end,
+        "applied_start": applied_start,
+        "applied_end": applied_end,
+        "is_active": bool(applied_start or applied_end),
+        "error": error,
+        "invalid_fields": invalid_fields,
+        "text": describe_date_range(applied_start, applied_end),
+        "presets": [
+            {
+                "label": label,
+                "start": preset_start,
+                "end": preset_end,
+                "is_current": (preset_start, preset_end)
+                == (applied_start, applied_end),
+            }
+            for label, preset_start, preset_end in get_date_presets(today)
+        ],
     }
 
 
@@ -297,7 +377,13 @@ def logout():
 @login_required
 def profile():
     user_id = g.user["id"]
-    category_totals = get_category_totals(user_id)
+    date_filter = build_date_filter(
+        request.args.get("start", "").strip(),
+        request.args.get("end", "").strip(),
+        date.today(),
+    )
+    start, end = date_filter["applied_start"], date_filter["applied_end"]
+    category_totals = get_category_totals(user_id, start=start, end=end)
     user = {
         "name": g.user["name"],
         "email": g.user["email"],
@@ -306,7 +392,7 @@ def profile():
     }
     transactions = [
         {**row, "date": date.fromisoformat(row["date"])}
-        for row in get_recent_expenses(user_id)
+        for row in get_recent_expenses(user_id, start=start, end=end)
     ]
     categories = [
         {"name": row["category"], "total": row["total"]} for row in category_totals
@@ -317,7 +403,8 @@ def profile():
         stats=build_stats(category_totals),
         transactions=transactions,
         categories=categories,
-    )
+        date_filter=date_filter,
+    ), 400 if date_filter["error"] else 200
 
 
 @app.route("/terms")

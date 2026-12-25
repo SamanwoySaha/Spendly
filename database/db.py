@@ -89,8 +89,11 @@ def get_user_by_id(user_id):
         ).fetchone()
 
 
-def get_category_totals(user_id):
-    """Return the user's total and count per category, largest total first."""
+def get_category_totals(user_id, start=None, end=None):
+    """Return the user's total and count per category, largest total first.
+
+    `start` and `end` are inclusive YYYY-MM-DD strings; None means no bound.
+    """
     with closing(get_db()) as conn:
         # Round for ranking only, so totals that look equal are ties.
         return conn.execute(
@@ -98,25 +101,32 @@ def get_category_totals(user_id):
             SELECT category, SUM(amount) AS total, COUNT(*) AS count
             FROM expenses
             WHERE user_id = ?
+                AND date >= COALESCE(?, date)
+                AND date <= COALESCE(?, date)
             GROUP BY category
             ORDER BY ROUND(SUM(amount), 2) DESC, category
             """,
-            (user_id,),
+            (user_id, start, end),
         ).fetchall()
 
 
-def get_recent_expenses(user_id, limit=10):
-    """Return the user's newest expenses, at most `limit` of them."""
+def get_recent_expenses(user_id, limit=10, start=None, end=None):
+    """Return the user's newest expenses, at most `limit` of them.
+
+    `start` and `end` are inclusive YYYY-MM-DD strings; None means no bound.
+    """
     with closing(get_db()) as conn:
         return conn.execute(
             """
             SELECT date, description, category, amount
             FROM expenses
             WHERE user_id = ?
+                AND date >= COALESCE(?, date)
+                AND date <= COALESCE(?, date)
             ORDER BY date DESC, id DESC
             LIMIT ?
             """,
-            (user_id, limit),
+            (user_id, start, end, limit),
         ).fetchall()
 
 

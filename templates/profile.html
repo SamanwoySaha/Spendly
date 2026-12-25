@@ -21,6 +21,39 @@
         </div>
     </section>
 
+    <section class="profile-card profile-filter" aria-labelledby="filter-heading">
+        <h2 class="profile-heading" id="filter-heading">Filter by date</h2>
+
+        <ul class="profile-presets">
+            {% for preset in date_filter.presets %}
+            <li><a href="{{ url_for('profile', start=preset.start, end=preset.end) }}" class="profile-preset"
+                   {% if preset.is_current %}aria-current="true"{% endif %}>{{ preset.label }}</a></li>
+            {% endfor %}
+        </ul>
+
+        {% if date_filter.error %}
+        <div class="auth-error" id="filter-error" role="alert">{{ date_filter.error }}</div>
+        {% endif %}
+
+        <form method="GET" action="{{ url_for('profile') }}" class="profile-filter-form">
+            <div class="form-group">
+                <label for="filter-start">From</label>
+                <input type="date" id="filter-start" name="start"
+                       class="form-input" value="{{ date_filter.start }}"
+                       {% if "start" in date_filter.invalid_fields %}aria-invalid="true" aria-describedby="filter-error"{% endif %}>
+            </div>
+            <div class="form-group">
+                <label for="filter-end">To</label>
+                <input type="date" id="filter-end" name="end"
+                       class="form-input" value="{{ date_filter.end }}"
+                       {% if "end" in date_filter.invalid_fields %}aria-invalid="true" aria-describedby="filter-error"{% endif %}>
+            </div>
+            <button type="submit" class="btn-primary">Apply</button>
+        </form>
+
+        <p class="profile-filter-range">{{ date_filter.text }}</p>
+    </section>
+
     <dl class="profile-stats">
         <div class="profile-card">
             <dt class="profile-stat-label">Total spent</dt>
@@ -32,7 +65,7 @@
         </div>
         <div class="profile-card">
             <dt class="profile-stat-label">Top category</dt>
-            <dd class="profile-stat-value">{{ stats.top_category or "None yet" }}</dd>
+            <dd class="profile-stat-value">{{ stats.top_category or ("None" if date_filter.is_active else "None yet") }}</dd>
         </div>
     </dl>
 
@@ -64,7 +97,7 @@
                 </table>
             </div>
             {% else %}
-            <p class="profile-empty">No expenses yet.</p>
+            <p class="profile-empty">{{ "No expenses in this period." if date_filter.is_active else "No expenses yet." }}</p>
             {% endif %}
         </section>
 
@@ -83,7 +116,7 @@
                 {% endfor %}
             </ul>
             {% else %}
-            <p class="profile-empty">Nothing to show yet.</p>
+            <p class="profile-empty">{{ "No expenses in this period." if date_filter.is_active else "Nothing to show yet." }}</p>
             {% endif %}
         </section>
 
