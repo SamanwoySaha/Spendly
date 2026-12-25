@@ -72,7 +72,10 @@
     <div class="profile-columns">
 
         <section class="profile-card">
-            <h2 class="profile-heading" id="transactions-heading">Recent transactions</h2>
+            <div class="profile-heading-row">
+                <h2 class="profile-heading" id="transactions-heading">Recent transactions</h2>
+                <a href="{{ url_for('add_expense') }}" class="btn-primary">Add expense</a>
+            </div>
             {% if transactions %}
             <div class="profile-table-wrap" role="region" aria-labelledby="transactions-heading" tabindex="0">
                 <table class="profile-table">

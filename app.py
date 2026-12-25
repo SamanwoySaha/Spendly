@@ -6,11 +6,13 @@ import secrets
 import threading
 import time
 from datetime import date, timedelta
+from decimal import Decimal
 from functools import wraps
 
 from flask import (
     Flask,
     abort,
+    flash,
     g,
     make_response,
     redirect,
@@ -22,6 +24,7 @@ from flask import (
 
 from database.db import (
     authenticate_user,
+    create_expense,
     create_user,
     get_category_totals,
     get_db,
@@ -57,6 +60,24 @@ LOGIN_WINDOW_SECONDS = 900
 # (email, IP address) -> times of recent attempts that have not succeeded.
 login_attempts = {}
 login_attempts_lock = threading.Lock()
+
+EXPENSE_CATEGORIES = [
+    "Food",
+    "Transport",
+    "Bills",
+    "Health",
+    "Entertainment",
+    "Shopping",
+    "Other",
+]
+# Checked before Decimal(), which also accepts forms such as nan and 1e5.
+# The minus sign is let through so that -5 gets the range message.
+AMOUNT_PATTERN = re.compile(r"-?([0-9]+(\.[0-9]{1,2})?|\.[0-9]{1,2})")
+MIN_AMOUNT = Decimal("0.01")
+MAX_AMOUNT = Decimal("9999999.99")
+EARLIEST_EXPENSE_DATE = date(2000, 1, 1)
+MAX_DAYS_AHEAD = 365
+MAX_DESCRIPTION_LENGTH = 200
 
 
 def validate_registration(name, email, password):
@@ -157,6 +178,39 @@ def validate_date_range(start, end):
     if start and end and start > end:
         return ("start", "end"), "From date must be on or before To date."
     return (), None
+
+
+def latest_expense_date(today):
+    """Return the last date an expense may have."""
+    return today + timedelta(days=MAX_DAYS_AHEAD)
+
+
+def validate_expense(amount, category, expense_date, description, today):
+    """Return (field, message) for the first problem, or (None, None)."""
+    if not amount:
+        return "amount", "Enter an amount."
+    if not AMOUNT_PATTERN.fullmatch(amount):
+        return "amount", "Enter a plain amount, such as 1250 or 1250.50."
+    if not MIN_AMOUNT <= Decimal(amount) <= MAX_AMOUNT:
+        return "amount", (
+            f"Amount must be between {format_inr(MIN_AMOUNT)} "
+            f"and {format_inr(MAX_AMOUNT)}."
+        )
+    if category not in EXPENSE_CATEGORIES:
+        return "category", "Choose a category from the list."
+    if not is_iso_date(expense_date):
+        return "date", "Enter a valid date."
+    latest = latest_expense_date(today)
+    if not EARLIEST_EXPENSE_DATE <= date.fromisoformat(expense_date) <= latest:
+        return "date", (
+            f"Date must be between {EARLIEST_EXPENSE_DATE.strftime('%d %b %Y')} "
+            f"and {latest.strftime('%d %b %Y')}."
+        )
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+        return "description", (
+            f"Description must be {MAX_DESCRIPTION_LENGTH} characters or fewer."
+        )
+    return None, None
 
 
 def get_date_presets(today):
@@ -407,6 +461,49 @@ def profile():
     ), 400 if date_filter["error"] else 200
 
 
+@app.route("/expenses/add", methods=["GET", "POST"])
+@login_required
+def add_expense():
+    today = date.today()
+    form_options = {
+        "categories": EXPENSE_CATEGORIES,
+        "min_date": EARLIEST_EXPENSE_DATE.isoformat(),
+        "max_date": latest_expense_date(today).isoformat(),
+    }
+    if request.method != "POST":
+        return render_template(
+            "add_expense.html", expense_date=today.isoformat(), **form_options
+        )
+
+    amount = request.form.get("amount", "").strip()
+    category = request.form.get("category", "").strip()
+    expense_date = request.form.get("date", "").strip()
+    description = request.form.get("description", "").strip()
+
+    error_field, error = validate_expense(
+        amount, category, expense_date, description, today
+    )
+    if error:
+        return render_template(
+            "add_expense.html",
+            error=error,
+            error_field=error_field,
+            amount=amount,
+            category=category,
+            expense_date=expense_date,
+            description=description,
+            **form_options,
+        ), 400
+
+    user_id = g.user["id"]
+    expense_id = create_expense(
+        user_id, float(amount), category, expense_date, description or None
+    )
+    app.logger.info("Added expense id=%s user id=%s", expense_id, user_id)
+    flash("Expense added.")
+    return redirect(url_for("profile"))
+
+
 @app.route("/analytics")
 @login_required
 def analytics():
@@ -426,11 +523,6 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/expenses/add")
-def add_expense():
-    return "Add expense — coming in Step 7"
-
 
 @app.route("/expenses/<int:id>/edit")
 def edit_expense(id):
