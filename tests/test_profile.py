@@ -60,12 +60,13 @@ def stats_of(html):
 
 
 def rows_of(html):
-    """Return the text of each cell in the transactions table."""
+    """Return the text of each cell in the transactions table, except actions."""
     body = re.search(r"<tbody>(.*?)</tbody>", html, re.S)[1]
     return [
         [
             re.sub(r"<[^>]+>", "", cell).strip()
             for cell in re.findall(r"<td.*?</td>", row, re.S)
+            if 'class="profile-actions"' not in cell
         ]
         for row in body.split("</tr>")[:-1]
     ]

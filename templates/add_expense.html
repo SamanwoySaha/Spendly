@@ -12,8 +12,8 @@
     <div class="auth-container">
 
         <div class="auth-header">
-            <h1 class="auth-title">Add expense</h1>
-            <p class="auth-subtitle">Record what you spent</p>
+            <h1 class="auth-title">{% block expense_heading %}Add expense{% endblock %}</h1>
+            <p class="auth-subtitle">{% block expense_subtitle %}Record what you spent{% endblock %}</p>
         </div>
 
         <div class="auth-card">
@@ -21,7 +21,7 @@
             <div class="auth-error" id="expense-error" role="alert">{{ error }}</div>
             {% endif %}
 
-            <form method="POST" action="{{ url_for('add_expense') }}" data-single-submit>
+            <form method="POST" action="{% block expense_action %}{{ url_for('add_expense') }}{% endblock %}" data-single-submit>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="amount">Amount (₹)</label>
@@ -56,12 +56,12 @@
                            class="form-input" value="{{ description }}" maxlength="200"
                            {% if error_field == "description" %}aria-invalid="true" aria-describedby="expense-error"{% endif %}>
                 </div>
-                <button type="submit" class="btn-submit">Add expense</button>
+                <button type="submit" class="btn-submit">{% block expense_submit %}Add expense{% endblock %}</button>
             </form>
         </div>
 
         <p class="auth-switch">
-            <a href="{{ url_for('profile') }}">Back to profile</a>
+            <a href="{% block expense_back_url %}{{ url_for('profile') }}{% endblock %}">Back to profile</a>
         </p>
 
     </div>

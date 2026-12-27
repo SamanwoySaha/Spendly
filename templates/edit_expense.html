@@ -1,0 +1,13 @@
+{% extends "add_expense.html" %}
+
+{% block title %}Edit expense — Spendly{% endblock %}
+
+{% block expense_heading %}Edit expense{% endblock %}
+
+{% block expense_subtitle %}Change the details of this expense{% endblock %}
+
+{% block expense_action %}{{ url_for('edit_expense', id=expense_id, start=start, end=end) }}{% endblock %}
+
+{% block expense_submit %}Save changes{% endblock %}
+
+{% block expense_back_url %}{{ url_for('profile', start=start, end=end) }}{% endblock %}
