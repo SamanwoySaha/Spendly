@@ -22,8 +22,7 @@ def init_db():
     """Create all tables. Safe to call repeatedly."""
     # `closing` closes the connection; `conn` commits or rolls back.
     with closing(get_db()) as conn, conn:
-        conn.execute(
-            """
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
@@ -31,10 +30,8 @@ def init_db():
                 password_hash TEXT NOT NULL,
                 created_at TEXT DEFAULT (datetime('now'))
             )
-            """
-        )
-        conn.execute(
-            """
+            """)
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS expenses (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL,
@@ -45,8 +42,7 @@ def init_db():
                 created_at TEXT DEFAULT (datetime('now')),
                 FOREIGN KEY (user_id) REFERENCES users (id)
             )
-            """
-        )
+            """)
 
 
 def create_user(name, email, password):
@@ -99,6 +95,29 @@ def create_expense(user_id, amount, category, expense_date, description):
         ).lastrowid
 
 
+def get_expense(expense_id, user_id):
+    """Return the user's expense, or None if it is missing or not theirs."""
+    with closing(get_db()) as conn:
+        return conn.execute(
+            "SELECT id, amount, category, date, description FROM expenses "
+            "WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        ).fetchone()
+
+
+def update_expense(expense_id, user_id, amount, category, expense_date, description):
+    """Update the user's expense and return whether a row matched."""
+    with closing(get_db()) as conn, conn:
+        cursor = conn.execute(
+            "UPDATE expenses "
+            "SET amount = ?, category = ?, date = ?, description = ? "
+            "WHERE id = ? AND user_id = ?",
+            (amount, category, expense_date, description, expense_id, user_id),
+        )
+        # A row also counts when its values stay the same.
+        return cursor.rowcount == 1
+
+
 def get_category_totals(user_id, start=None, end=None):
     """Return the user's total and count per category, largest total first.
 
@@ -128,7 +147,7 @@ def get_recent_expenses(user_id, limit=10, start=None, end=None):
     with closing(get_db()) as conn:
         return conn.execute(
             """
-            SELECT date, description, category, amount
+            SELECT id, date, description, category, amount
             FROM expenses
             WHERE user_id = ?
                 AND date >= COALESCE(?, date)
@@ -169,8 +188,13 @@ def seed_db():
             "INSERT INTO expenses (user_id, amount, category, date, description) "
             "VALUES (?, ?, ?, ?, ?)",
             [
-                (user_id, amount, category,
-                 today.replace(day=day).isoformat(), description)
+                (
+                    user_id,
+                    amount,
+                    category,
+                    today.replace(day=day).isoformat(),
+                    description,
+                )
                 for day, amount, category, description in sample_expenses
             ],
         )

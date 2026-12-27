@@ -13,8 +13,8 @@ spendly/
 ├── database/
 │   └── db.py           # SQLite helpers: get_db(), init_db(), seed_db(),
 │                       #   create_user(), authenticate_user(), get_user_by_id(),
-│                       #   create_expense(), get_category_totals(),
-│                       #   get_recent_expenses()
+│                       #   create_expense(), get_expense(), update_expense(),
+│                       #   get_category_totals(), get_recent_expenses()
 ├── templates/
 │   ├── base.html       # Shared layout — all templates must extend this
 │   └── *.html          # One template per page
@@ -24,7 +24,7 @@ spendly/
 │   │   ├── landing.css     # Landing-page-only styles
 │   │   ├── profile.css     # Profile-page-only styles
 │   │   ├── analytics.css   # Analytics-page-only styles
-│   │   └── add_expense.css # Add-expense-page-only styles
+│   │   └── add_expense.css # Styles for the add and edit expense pages
 │   ├── js/
 │   │   └── main.js         # Vanilla JS only
 │   └── img/
@@ -110,7 +110,8 @@ pytest -s
 | `GET /analytics` | Implemented — renders the "Coming Soon" page `analytics.html` (requires login) |
 | `GET /expenses/add` | Implemented — renders `add_expense.html` (requires login) |
 | `POST /expenses/add` | Implemented — saves the expense to the user's own account, redirects to `/profile` (requires login) |
-| `GET /expenses/<id>/edit` | Stub — Step 8 |
+| `GET /expenses/<id>/edit` | Implemented — renders `edit_expense.html` with the user's own expense, or 404 (requires login) |
+| `POST /expenses/<id>/edit` | Implemented — updates the user's own expense, redirects to `/profile` with the same date range (requires login) |
 | `GET /expenses/<id>/delete` | Stub — Step 9 |
 
 **Do not implement a stub route unless the active task explicitly targets that step.**

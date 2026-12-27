@@ -28,10 +28,12 @@ from database.db import (
     create_user,
     get_category_totals,
     get_db,
+    get_expense,
     get_recent_expenses,
     get_user_by_id,
     init_db,
     seed_db,
+    update_expense,
 )
 
 app = Flask(__name__)
@@ -120,9 +122,12 @@ def clear_login_attempts(key):
 
 def render_login_error(message, status, email, invalid_fields=()):
     """Render the login form with an error. The password is never passed on."""
-    return render_template(
-        "login.html", error=message, email=email, invalid_fields=invalid_fields
-    ), status
+    return (
+        render_template(
+            "login.html", error=message, email=email, invalid_fields=invalid_fields
+        ),
+        status,
+    )
 
 
 @app.template_filter("inr")
@@ -180,6 +185,15 @@ def validate_date_range(start, end):
     return (), None
 
 
+def applied_date_range(start, end):
+    """Return the bounds to apply, or None for each if the range is invalid."""
+    _, error = validate_date_range(start, end)
+    if error:
+        return None, None
+    # Blank text also means no bound.
+    return start or None, end or None
+
+
 def latest_expense_date(today):
     """Return the last date an expense may have."""
     return today + timedelta(days=MAX_DAYS_AHEAD)
@@ -211,6 +225,25 @@ def validate_expense(amount, category, expense_date, description, today):
             f"Description must be {MAX_DESCRIPTION_LENGTH} characters or fewer."
         )
     return None, None
+
+
+def expense_form_options(today):
+    """Return the categories and date limits for the expense form."""
+    return {
+        "categories": EXPENSE_CATEGORIES,
+        "min_date": EARLIEST_EXPENSE_DATE.isoformat(),
+        "max_date": latest_expense_date(today).isoformat(),
+    }
+
+
+def read_expense_form():
+    """Return the submitted expense fields, trimmed."""
+    return {
+        "amount": request.form.get("amount", "").strip(),
+        "category": request.form.get("category", "").strip(),
+        "expense_date": request.form.get("date", "").strip(),
+        "description": request.form.get("description", "").strip(),
+    }
 
 
 def get_date_presets(today):
@@ -248,8 +281,7 @@ def describe_date_range(start, end):
 def build_date_filter(start, end, today):
     """Return the filter's state. After an error, all time is applied."""
     invalid_fields, error = validate_date_range(start, end)
-    applied_start = None if error else start or None
-    applied_end = None if error else end or None
+    applied_start, applied_end = applied_date_range(start, end)
     return {
         "start": start,
         "end": end,
@@ -275,6 +307,7 @@ def build_date_filter(start, end, today):
 # ------------------------------------------------------------------ #
 # Request hooks — these run in the order they are defined             #
 # ------------------------------------------------------------------ #
+
 
 @app.before_request
 def load_user():
@@ -304,9 +337,7 @@ def check_csrf():
     expected = session.get("csrf_token", "")
     submitted = request.form.get("csrf_token", "")
     # Compare bytes: compare_digest rejects non-ASCII strings.
-    if not expected or not hmac.compare_digest(
-        expected.encode(), submitted.encode()
-    ):
+    if not expected or not hmac.compare_digest(expected.encode(), submitted.encode()):
         abort(
             400,
             description="Your form expired. Go back, reload the page and try again.",
@@ -330,6 +361,7 @@ def csrf_token():
 
 def login_required(view):
     """Send visitors to the login page. Place it below @app.route."""
+
     @wraps(view)
     def wrapped(*args, **kwargs):
         if g.user is None:
@@ -338,12 +370,14 @@ def login_required(view):
         # Stop the back button from showing private pages after logout.
         response.headers["Cache-Control"] = "no-store"
         return response
+
     return wrapped
 
 
 # ------------------------------------------------------------------ #
 # Routes                                                              #
 # ------------------------------------------------------------------ #
+
 
 @app.route("/")
 def landing():
@@ -371,13 +405,16 @@ def register():
         status = 409
         error_field, error = "email", "An account with this email already exists."
 
-    return render_template(
-        "register.html",
-        error=error,
-        error_field=error_field,
-        name=name,
-        email=email,
-    ), status
+    return (
+        render_template(
+            "register.html",
+            error=error,
+            error_field=error_field,
+            name=name,
+            email=email,
+        ),
+        status,
+    )
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -458,50 +495,103 @@ def profile():
         transactions=transactions,
         categories=categories,
         date_filter=date_filter,
-    ), 400 if date_filter["error"] else 200
+    ), (400 if date_filter["error"] else 200)
 
 
 @app.route("/expenses/add", methods=["GET", "POST"])
 @login_required
 def add_expense():
     today = date.today()
-    form_options = {
-        "categories": EXPENSE_CATEGORIES,
-        "min_date": EARLIEST_EXPENSE_DATE.isoformat(),
-        "max_date": latest_expense_date(today).isoformat(),
-    }
+    form_options = expense_form_options(today)
     if request.method != "POST":
         return render_template(
             "add_expense.html", expense_date=today.isoformat(), **form_options
         )
 
-    amount = request.form.get("amount", "").strip()
-    category = request.form.get("category", "").strip()
-    expense_date = request.form.get("date", "").strip()
-    description = request.form.get("description", "").strip()
-
-    error_field, error = validate_expense(
-        amount, category, expense_date, description, today
-    )
+    form = read_expense_form()
+    error_field, error = validate_expense(**form, today=today)
     if error:
-        return render_template(
-            "add_expense.html",
-            error=error,
-            error_field=error_field,
-            amount=amount,
-            category=category,
-            expense_date=expense_date,
-            description=description,
-            **form_options,
-        ), 400
+        return (
+            render_template(
+                "add_expense.html",
+                error=error,
+                error_field=error_field,
+                **form,
+                **form_options,
+            ),
+            400,
+        )
 
     user_id = g.user["id"]
     expense_id = create_expense(
-        user_id, float(amount), category, expense_date, description or None
+        user_id,
+        float(form["amount"]),
+        form["category"],
+        form["expense_date"],
+        form["description"] or None,
     )
     app.logger.info("Added expense id=%s user id=%s", expense_id, user_id)
     flash("Expense added.")
     return redirect(url_for("profile"))
+
+
+# The limit is SQLite's largest integer, so a larger ID is a 404, not a 500.
+@app.route("/expenses/<int(max=9223372036854775807):id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_expense(id):
+    user_id = g.user["id"]
+    # Load it before reading the form, so another user's expense is always a 404.
+    expense = get_expense(id, user_id)
+    if expense is None:
+        abort(404)
+
+    start, end = applied_date_range(
+        request.args.get("start", "").strip(),
+        request.args.get("end", "").strip(),
+    )
+    # url_for leaves out a bound that is None.
+    date_range = {"start": start, "end": end}
+
+    today = date.today()
+    page = {"expense_id": id, **date_range, **expense_form_options(today)}
+    if request.method != "POST":
+        return render_template(
+            "edit_expense.html",
+            amount=f"{expense['amount']:.2f}",
+            category=expense["category"],
+            expense_date=expense["date"],
+            description=expense["description"] or "",
+            **page,
+        )
+
+    form = read_expense_form()
+    error_field, error = validate_expense(**form, today=today)
+    if error:
+        return (
+            render_template(
+                "edit_expense.html",
+                error=error,
+                error_field=error_field,
+                **form,
+                **page,
+            ),
+            400,
+        )
+
+    updated = update_expense(
+        id,
+        user_id,
+        float(form["amount"]),
+        form["category"],
+        form["expense_date"],
+        form["description"] or None,
+    )
+    # The expense was deleted after it was loaded above.
+    if not updated:
+        abort(404)
+    app.logger.info("Updated expense id=%s user id=%s", id, user_id)
+    flash("Expense updated.")
+    return redirect(url_for("profile", **date_range))
 
 
 @app.route("/analytics")
@@ -523,10 +613,6 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/expenses/<int:id>/edit")
-def edit_expense(id):
-    return "Edit expense — coming in Step 8"
 
 
 @app.route("/expenses/<int:id>/delete")

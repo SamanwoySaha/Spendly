@@ -228,6 +228,18 @@
     font-variant-numeric: tabular-nums;
 }
 
+.profile-actions a {
+    color: var(--accent);
+    font-weight: 500;
+}
+
+.profile-actions a:hover { text-decoration: underline; }
+
+.profile-actions a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
 .profile-badge {
     display: inline-flex;
     align-items: center;
