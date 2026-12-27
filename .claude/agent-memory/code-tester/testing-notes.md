@@ -11,5 +11,7 @@ metadata:
 - `register(client, ...)` on an already logged-in client (e.g. after the `user_id` fixture) creates nothing and returns the current user's id. For a second user use `db.create_user(name, email, password)` or another `app.test_client()`.
 - CSRF tests: log in or register before setting `CSRF_ENABLED` to True, or the helper fails silently. The logged-in layout may hold a second `csrf_token` (logout form), so scope lookups to the form.
 - `tests/test_add_expense.py` `assert_error(response, field, message)` works for any expense form; `save`, `assert_rejected` and `DATE_RANGE` there are tied to the add page. `tests/test_edit_expense.py` has `all_rows` (includes `created_at`).
+- `tests/test_edit_expense.py` also has `add` (one row, returns id), `split`, `back_link`, `assert_not_found` and the `expense_id` fixture (import `user_id` too).
+- `HEX_COLOUR` (test_profile.py) also matches numeric HTML entities; strip `&#...;` before using it on a template.
 - A `BEFORE UPDATE` trigger with `RAISE(IGNORE)` makes a real update match no row.
 - A real failed insert without mocking: create a `BEFORE INSERT` trigger that does `RAISE(ABORT, ...)`, and set `PROPAGATE_EXCEPTIONS` to False.

@@ -1,0 +1,35 @@
+/* ------------------------------------------------------------------ */
+/* Expense details                                                     */
+/* ------------------------------------------------------------------ */
+
+.expense-details > div { margin-bottom: 1rem; }
+
+.expense-details dt {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+}
+
+/* Keeps a long word without spaces inside the card. */
+.expense-details dd {
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ */
+/* Delete button                                                       */
+/* ------------------------------------------------------------------ */
+
+.btn-delete { background: var(--danger); }
+
+/* Overrides the green of .btn-submit:hover. */
+.btn-delete:hover { background: var(--ink); }
+
+/* ------------------------------------------------------------------ */
+/* Focus                                                               */
+/* ------------------------------------------------------------------ */
+
+.auth-container :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}

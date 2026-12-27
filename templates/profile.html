@@ -96,7 +96,9 @@
                             <td><span class="profile-badge category-{{ transaction.category | lower | replace(" ", "-") }}">{{ transaction.category }}</span></td>
                             <td class="profile-amount">{{ transaction.amount | inr }}</td>
                             <td class="profile-actions"><a href="{{ url_for('edit_expense', id=transaction.id, start=date_filter.applied_start, end=date_filter.applied_end) }}"
-                                   aria-label="Edit {{ transaction.description or transaction.category }}, {{ transaction.date.strftime("%d %b %Y") }}">Edit</a></td>
+                                   aria-label="Edit {{ transaction.description or transaction.category }}, {{ transaction.date.strftime("%d %b %Y") }}">Edit</a>
+                                <a href="{{ url_for('delete_expense', id=transaction.id, start=date_filter.applied_start, end=date_filter.applied_end) }}" class="profile-delete"
+                                   aria-label="Delete {{ transaction.description or transaction.category }}, {{ transaction.date.strftime("%d %b %Y") }}">Delete</a></td>
                         </tr>
                         {% endfor %}
                     </tbody>

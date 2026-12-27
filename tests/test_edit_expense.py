@@ -168,7 +168,7 @@ def test_every_profile_row_has_its_own_edit_link(client, user_id):
     assert len(cells) == 3
     for cell, link in zip(cells, links):
         assert cell in link.parents
-        assert cell.text == "Edit"
+        assert cell.text == "Edit Delete"
     rows = [row for row in page.all("tr") if any(p.tag == "tbody" for p in row.parents)]
     assert len(rows) == 3
     for row, cell in zip(rows, cells):
