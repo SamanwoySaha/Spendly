@@ -118,6 +118,16 @@ def update_expense(expense_id, user_id, amount, category, expense_date, descript
         return cursor.rowcount == 1
 
 
+def remove_expense(expense_id, user_id):
+    """Delete the user's expense and return whether a row was deleted."""
+    with closing(get_db()) as conn, conn:
+        cursor = conn.execute(
+            "DELETE FROM expenses WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        )
+        return cursor.rowcount == 1
+
+
 def get_category_totals(user_id, start=None, end=None):
     """Return the user's total and count per category, largest total first.
 

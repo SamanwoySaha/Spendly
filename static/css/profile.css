@@ -228,9 +228,16 @@
     font-variant-numeric: tabular-nums;
 }
 
+.profile-actions { white-space: nowrap; }
+
 .profile-actions a {
     color: var(--accent);
     font-weight: 500;
+}
+
+.profile-actions .profile-delete {
+    margin-left: 0.75rem;
+    color: var(--danger);
 }
 
 .profile-actions a:hover { text-decoration: underline; }

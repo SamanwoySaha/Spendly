@@ -32,6 +32,7 @@ from database.db import (
     get_recent_expenses,
     get_user_by_id,
     init_db,
+    remove_expense,
     seed_db,
     update_expense,
 )
@@ -594,6 +595,37 @@ def edit_expense(id):
     return redirect(url_for("profile", **date_range))
 
 
+# The ID limit is the same as on the edit route.
+@app.route(
+    "/expenses/<int(max=9223372036854775807):id>/delete", methods=["GET", "POST"]
+)
+@login_required
+def delete_expense(id):
+    user_id = g.user["id"]
+    start, end = applied_date_range(
+        request.args.get("start", "").strip(),
+        request.args.get("end", "").strip(),
+    )
+
+    # HEAD also lands here, so only an actual POST may delete.
+    if request.method != "POST":
+        expense = get_expense(id, user_id)
+        if expense is None:
+            abort(404)
+        return render_template(
+            "delete_expense.html",
+            expense={**expense, "date": date.fromisoformat(expense["date"])},
+            start=start,
+            end=end,
+        )
+
+    if not remove_expense(id, user_id):
+        abort(404)
+    app.logger.info("Deleted expense id=%s user id=%s", id, user_id)
+    flash("Expense deleted.")
+    return redirect(url_for("profile", start=start, end=end))
+
+
 @app.route("/analytics")
 @login_required
 def analytics():
@@ -608,16 +640,6 @@ def terms():
 @app.route("/privacy")
 def privacy():
     return render_template("privacy.html")
-
-
-# ------------------------------------------------------------------ #
-# Placeholder routes — students will implement these                  #
-# ------------------------------------------------------------------ #
-
-
-@app.route("/expenses/<int:id>/delete")
-def delete_expense(id):
-    return "Delete expense — coming in Step 9"
 
 
 if __name__ == "__main__":
