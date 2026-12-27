@@ -120,9 +120,12 @@ def clear_login_attempts(key):
 
 def render_login_error(message, status, email, invalid_fields=()):
     """Render the login form with an error. The password is never passed on."""
-    return render_template(
-        "login.html", error=message, email=email, invalid_fields=invalid_fields
-    ), status
+    return (
+        render_template(
+            "login.html", error=message, email=email, invalid_fields=invalid_fields
+        ),
+        status,
+    )
 
 
 @app.template_filter("inr")
@@ -276,6 +279,7 @@ def build_date_filter(start, end, today):
 # Request hooks — these run in the order they are defined             #
 # ------------------------------------------------------------------ #
 
+
 @app.before_request
 def load_user():
     """Set g.user to the logged-in user, or None."""
@@ -304,9 +308,7 @@ def check_csrf():
     expected = session.get("csrf_token", "")
     submitted = request.form.get("csrf_token", "")
     # Compare bytes: compare_digest rejects non-ASCII strings.
-    if not expected or not hmac.compare_digest(
-        expected.encode(), submitted.encode()
-    ):
+    if not expected or not hmac.compare_digest(expected.encode(), submitted.encode()):
         abort(
             400,
             description="Your form expired. Go back, reload the page and try again.",
@@ -330,6 +332,7 @@ def csrf_token():
 
 def login_required(view):
     """Send visitors to the login page. Place it below @app.route."""
+
     @wraps(view)
     def wrapped(*args, **kwargs):
         if g.user is None:
@@ -338,12 +341,14 @@ def login_required(view):
         # Stop the back button from showing private pages after logout.
         response.headers["Cache-Control"] = "no-store"
         return response
+
     return wrapped
 
 
 # ------------------------------------------------------------------ #
 # Routes                                                              #
 # ------------------------------------------------------------------ #
+
 
 @app.route("/")
 def landing():
@@ -371,13 +376,16 @@ def register():
         status = 409
         error_field, error = "email", "An account with this email already exists."
 
-    return render_template(
-        "register.html",
-        error=error,
-        error_field=error_field,
-        name=name,
-        email=email,
-    ), status
+    return (
+        render_template(
+            "register.html",
+            error=error,
+            error_field=error_field,
+            name=name,
+            email=email,
+        ),
+        status,
+    )
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -458,7 +466,7 @@ def profile():
         transactions=transactions,
         categories=categories,
         date_filter=date_filter,
-    ), 400 if date_filter["error"] else 200
+    ), (400 if date_filter["error"] else 200)
 
 
 @app.route("/expenses/add", methods=["GET", "POST"])
@@ -484,16 +492,19 @@ def add_expense():
         amount, category, expense_date, description, today
     )
     if error:
-        return render_template(
-            "add_expense.html",
-            error=error,
-            error_field=error_field,
-            amount=amount,
-            category=category,
-            expense_date=expense_date,
-            description=description,
-            **form_options,
-        ), 400
+        return (
+            render_template(
+                "add_expense.html",
+                error=error,
+                error_field=error_field,
+                amount=amount,
+                category=category,
+                expense_date=expense_date,
+                description=description,
+                **form_options,
+            ),
+            400,
+        )
 
     user_id = g.user["id"]
     expense_id = create_expense(
@@ -523,6 +534,7 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
+
 
 @app.route("/expenses/<int:id>/edit")
 def edit_expense(id):

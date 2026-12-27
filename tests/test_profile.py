@@ -12,21 +12,30 @@ TEMPLATE = ROOT / "templates" / "profile.html"
 STYLES = ROOT / "static" / "css" / "profile.css"
 HEX_COLOUR = re.compile(r"#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b", re.I)
 CATEGORIES = [
-    "Shopping", "Bills", "Food", "Health", "Entertainment", "Other", "Transport",
+    "Shopping",
+    "Bills",
+    "Food",
+    "Health",
+    "Entertainment",
+    "Other",
+    "Transport",
 ]
 
 
 def login(client):
-    client.post(
-        "/login", data={"email": "demo@spendly.com", "password": "demo123"}
-    )
+    client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
 
 def register(client, name, email="asha@example.com"):
     """Register and log in, and return the new user's id."""
-    client.post("/register", data={
-        "name": name, "email": email, "password": "s3cret-pass",
-    })
+    client.post(
+        "/register",
+        data={
+            "name": name,
+            "email": email,
+            "password": "s3cret-pass",
+        },
+    )
     with client.session_transaction() as session:
         return session["user_id"]
 
@@ -54,8 +63,10 @@ def rows_of(html):
     """Return the text of each cell in the transactions table."""
     body = re.search(r"<tbody>(.*?)</tbody>", html, re.S)[1]
     return [
-        [re.sub(r"<[^>]+>", "", cell).strip()
-         for cell in re.findall(r"<td.*?</td>", row, re.S)]
+        [
+            re.sub(r"<[^>]+>", "", cell).strip()
+            for cell in re.findall(r"<td.*?</td>", row, re.S)
+        ]
         for row in body.split("</tr>")[:-1]
     ]
 
@@ -123,10 +134,20 @@ def test_transactions_newest_first(page):
 
 
 def test_category_breakdown(page):
-    assert categories_of(page) == list(zip(CATEGORIES, [
-        "₹2,200.00", "₹1,850.00", "₹1,230.00", "₹640.00", "₹499.00",
-        "₹300.00", "₹120.00",
-    ]))
+    assert categories_of(page) == list(
+        zip(
+            CATEGORIES,
+            [
+                "₹2,200.00",
+                "₹1,850.00",
+                "₹1,230.00",
+                "₹640.00",
+                "₹499.00",
+                "₹300.00",
+                "₹120.00",
+            ],
+        )
+    )
     assert 'category-shopping" value="2200.0" max="6839.0"' in page
 
 
@@ -147,7 +168,8 @@ def test_new_user_sees_the_empty_state(client):
     assert "Recent transactions</h2>" in html
     assert "Spending by category</h2>" in html
     assert re.findall(r'<p class="profile-empty">(.*?)</p>', html) == [
-        "No expenses yet.", "Nothing to show yet.",
+        "No expenses yet.",
+        "Nothing to show yet.",
     ]
     for leftover in ("<table", "profile-table-wrap", "<progress", "<ul class"):
         assert leftover not in html.split("profile-stats")[1]
@@ -161,10 +183,20 @@ def test_users_see_only_their_own_data(app):
     add_expenses(ravi_id, (250, "Food", "2026-01-03", "Lunch"))
 
     for client, other_id, initials, email, row in [
-        (asha, ravi_id, "A", "asha@example.com",
-         ["02 Jan 2026", "Rent", "Bills", "₹1,00,000.00"]),
-        (ravi, asha_id, "RD", "ravi@example.com",
-         ["03 Jan 2026", "Lunch", "Food", "₹250.00"]),
+        (
+            asha,
+            ravi_id,
+            "A",
+            "asha@example.com",
+            ["02 Jan 2026", "Rent", "Bills", "₹1,00,000.00"],
+        ),
+        (
+            ravi,
+            asha_id,
+            "RD",
+            "ravi@example.com",
+            ["03 Jan 2026", "Lunch", "Food", "₹250.00"],
+        ),
     ]:
         for path in ("/profile", f"/profile?user_id={other_id}"):
             html = client.get(path).text
@@ -178,10 +210,13 @@ def test_users_see_only_their_own_data(app):
 def test_table_is_capped_but_totals_are_not(client):
     # Future dates count too. Expense n costs n; 2 and 8 are the oldest.
     days = [5, 1, 9, 9, 3, 9, 7, 2, 7, 4, 8, 6]
-    add_expenses(register(client, "Asha"), *[
-        (n, "Bills" if n == 8 else "Food", f"2099-01-{day:02}", f"no {n}")
-        for n, day in enumerate(days, start=1)
-    ])
+    add_expenses(
+        register(client, "Asha"),
+        *[
+            (n, "Bills" if n == 8 else "Food", f"2099-01-{day:02}", f"no {n}")
+            for n, day in enumerate(days, start=1)
+        ],
+    )
     html = client.get("/profile").text
 
     assert [row[1] for row in rows_of(html)] == [
@@ -200,9 +235,10 @@ def test_table_is_capped_but_totals_are_not(client):
     ],
 )
 def test_tied_categories_sort_by_name(client, expenses, amount):
-    add_expenses(register(client, "Asha"), *[
-        (*expense, "2026-01-02", "Tie") for expense in expenses
-    ])
+    add_expenses(
+        register(client, "Asha"),
+        *[(*expense, "2026-01-02", "Tie") for expense in expenses],
+    )
     html = client.get("/profile").text
     assert categories_of(html) == [("Food", amount), ("Other", amount)]
     assert stats_of(html)[2] == "Food"
@@ -235,7 +271,9 @@ def test_missing_and_html_descriptions(client):
     )
     html = client.get("/profile").text
     assert [row[1] for row in rows_of(html)] == [
-        "—", "—", "&lt;b&gt;Tea&lt;/b&gt;",
+        "—",
+        "—",
+        "&lt;b&gt;Tea&lt;/b&gt;",
     ]
 
 
@@ -252,12 +290,11 @@ def test_missing_join_date_hides_the_line(client, created_at):
 
 
 def test_unknown_category_does_not_borrow_a_colour(client):
-    add_expenses(
-        register(client, "Asha"), (1, "Food delivery", "2026-01-02", "Pizza")
-    )
+    add_expenses(register(client, "Asha"), (1, "Food delivery", "2026-01-02", "Pizza"))
     html = client.get("/profile").text
     assert re.findall(r'class="profile-(\w+) category-([^"]*)"', html) == [
-        ("badge", "food-delivery"), ("bar", "food-delivery"),
+        ("badge", "food-delivery"),
+        ("bar", "food-delivery"),
     ]
 
 

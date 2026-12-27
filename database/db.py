@@ -22,8 +22,7 @@ def init_db():
     """Create all tables. Safe to call repeatedly."""
     # `closing` closes the connection; `conn` commits or rolls back.
     with closing(get_db()) as conn, conn:
-        conn.execute(
-            """
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
@@ -31,10 +30,8 @@ def init_db():
                 password_hash TEXT NOT NULL,
                 created_at TEXT DEFAULT (datetime('now'))
             )
-            """
-        )
-        conn.execute(
-            """
+            """)
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS expenses (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL,
@@ -45,8 +42,7 @@ def init_db():
                 created_at TEXT DEFAULT (datetime('now')),
                 FOREIGN KEY (user_id) REFERENCES users (id)
             )
-            """
-        )
+            """)
 
 
 def create_user(name, email, password):
@@ -169,8 +165,13 @@ def seed_db():
             "INSERT INTO expenses (user_id, amount, category, date, description) "
             "VALUES (?, ?, ?, ?, ?)",
             [
-                (user_id, amount, category,
-                 today.replace(day=day).isoformat(), description)
+                (
+                    user_id,
+                    amount,
+                    category,
+                    today.replace(day=day).isoformat(),
+                    description,
+                )
                 for day, amount, category, description in sample_expenses
             ],
         )
